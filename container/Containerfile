@@ -1,0 +1,22 @@
+ARG BASE_IMAGE=localhost/agi/aimdk-dev:dev
+FROM ${BASE_IMAGE}
+LABEL org.opencontainers.image.title="AIMDK open_perception"
+USER root
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    aria2 libeigen3-dev python3-pil python3-matplotlib python3-psutil python3-scipy \
+    python3-requests python3-packaging python3-tqdm python3-pandas python3-seaborn \
+    python3-yaml python3-jinja2 && rm -rf /var/lib/apt/lists/*
+COPY runtime/install.sh runtime/requirements.txt /tmp/perception-runtime/
+RUN --mount=type=cache,target=/var/cache/open_perception bash /tmp/perception-runtime/install.sh && rm -rf /tmp/perception-runtime
+ENV PYTHONPATH=/opt/open_perception/site-packages \
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE \
+    YOLO_CONFIG_DIR=/tmp/open_perception_yolo
+
+# ROS Humble CMake configs hardcode /usr/local/lib/python3.10/dist-packages/numpy/core/include.
+# numpy here comes from the pip wheels under /opt/open_perception, so link it where ROS looks.
+RUN mkdir -p /usr/local/lib/python3.10/dist-packages && \
+    ln -sfn /opt/open_perception/site-packages/numpy /usr/local/lib/python3.10/dist-packages/numpy && \
+    test -d /usr/local/lib/python3.10/dist-packages/numpy/core/include
+
+WORKDIR /home/agi
+CMD ["sleep", "infinity"]

@@ -1,0 +1,65 @@
+yolo_seg_node:
+  ros__parameters:
+    image_topic: /open_perception/image
+    depth_topic: /open_perception/depth
+    camera_info_topic: /open_perception/camera_info
+    out_topic: /open_perception/yolo_seg_image
+    grid_map_topic: /open_perception/grid_map
+    fixed_frame: base_link
+    imgsz: 640
+    tracker: bytetrack.yaml
+    publish_debug: true
+    publish_semantic_points: false
+    publish_planar_outputs: true
+    publish_grid_map: true
+    publish_tracked_obstacles: false
+    publish_obstacle_markers: false
+    target_fps: 0.0
+    separate_dynamic_obstacles: false
+    scene_projection_stride: 4
+    min_depth_m: 0.2
+    max_depth_m: 10.0
+    grid_map_length_m: 8.0
+    grid_map_resolution_m: 0.10
+    ground_model_mode: patchwork
+    ground_geometry_backend: cpu
+    ground_sensor_height_m: 1.17
+    publish_ground_layers: false
+    ground_max_slope_deg: 15.0
+    ground_max_step_m: 0.15
+    ground_max_roughness_m: 0.05
+    max_static_height_above_ground_m: 1.8
+    obstacle_height_m: 0.20
+
+depth_grid_node:
+  ros__parameters:
+    image_topic: /open_perception/image
+    depth_topic: /open_perception/depth
+    camera_info_topic: /open_perception/camera_info
+    out_topic: /open_perception/yolo_seg_image
+    grid_map_topic: /open_perception/grid_map
+    fixed_frame: base_link
+    imgsz: 640
+    tracker: bytetrack.yaml
+    publish_debug: true
+    publish_semantic_points: false
+    publish_planar_outputs: true
+    publish_grid_map: true
+    publish_tracked_obstacles: false
+    publish_obstacle_markers: false
+    target_fps: 0.0
+    separate_dynamic_obstacles: false
+    scene_projection_stride: 4
+    min_depth_m: 0.2
+    max_depth_m: 10.0
+    grid_map_length_m: 8.0
+    grid_map_resolution_m: 0.10
+    ground_model_mode: patchwork
+    ground_geometry_backend: cpu
+    ground_sensor_height_m: 1.17
+    publish_ground_layers: false
+    ground_max_slope_deg: 15.0
+    ground_max_step_m: 0.15
+    ground_max_roughness_m: 0.05
+    max_static_height_above_ground_m: 1.8
+    obstacle_height_m: 0.20

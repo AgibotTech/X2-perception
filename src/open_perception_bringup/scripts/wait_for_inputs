@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Wait for rectified stereo data and the TF chain before loading YOLO."""
+import time
+import rclpy
+from rclpy.node import Node
+from rclpy.time import Time
+from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy, ReliabilityPolicy
+from sensor_msgs.msg import CameraInfo, Image
+from tf2_ros import Buffer, TransformListener, TransformException
+
+
+def main():
+    rclpy.init()
+    node = Node("perception_input_ready")
+    frame = node.declare_parameter("fixed_frame", "base_link").value
+    timeout = float(node.declare_parameter("timeout", 60.0).value)
+    received = {}
+
+    def remember(key, msg):
+        received[key] = (time.monotonic(), msg)
+
+    subscriptions = [
+        node.create_subscription(
+            Image, "/open_perception/image", lambda m: remember("image", m), qos_profile_sensor_data
+        ),
+        node.create_subscription(
+            CameraInfo,
+            "/open_perception/camera_info",
+            lambda m: remember("info", m),
+            QoSProfile(
+                depth=1,
+                reliability=ReliabilityPolicy.RELIABLE,
+                durability=DurabilityPolicy.TRANSIENT_LOCAL,
+            ),
+        ),
+    ]
+    buffer = Buffer()
+    listener = TransformListener(buffer, node)
+    deadline = time.monotonic() + timeout
+    ready = False
+    try:
+        while rclpy.ok() and time.monotonic() < deadline:
+            rclpy.spin_once(node, timeout_sec=0.1)
+            if not all(k in received for k in ("image", "info")):
+                continue
+            image_time, image = received["image"]
+            info = received["info"][1]
+            if time.monotonic() - image_time > 1.0 or info.header.frame_id != image.header.frame_id:
+                continue
+            try:
+                buffer.lookup_transform(frame, image.header.frame_id, Time())
+                buffer.lookup_transform(frame, "base_link", Time())
+                if frame in ("body_zup", "base_link"):
+                    buffer.lookup_transform(
+                        "camera_init" if frame == "body_zup" else "map", frame, Time()
+                    )
+            except TransformException:
+                continue
+            ready = True
+            node.get_logger().info(
+                "Stereo image, CameraInfo and TF ready; starting semantic mapping"
+            )
+            break
+        if not ready:
+            node.get_logger().error(
+                "Timed out waiting for stereo image, CameraInfo or TF; stopping perception"
+            )
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+    return 0 if ready else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

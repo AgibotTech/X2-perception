@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>open_perception_bringup</name>
+  <version>0.1.0</version>
+  <description>Fast-FoundationStereo TensorRT depth and semantic mapping runtime for AIMDK extra.</description>
+  <maintainer email="noreply@example.com">AIMDK maintainers</maintainer>
+  <license>SEE LICENSE IN THIRD_PARTY_NOTICES.md</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+  <build_depend>eigen</build_depend>
+  <depend>open_perception_msgs</depend>
+  <exec_depend>grid_map_msgs</exec_depend>
+  <exec_depend>visualization_msgs</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <build_depend>python3-dev</build_depend>
+  <build_depend>libopencv-dev</build_depend>
+  <build_depend>spdlog</build_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

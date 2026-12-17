@@ -1,0 +1,4 @@
+# Formatting and style checks only; not needed to deploy or run FFS.
+black==26.10.1
+cmakelang==0.6.13
+pycodestyle==2.14.0

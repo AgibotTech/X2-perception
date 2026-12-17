@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Start semantic segmentation and local mapping."""
+import os
+from pathlib import Path
+
+for key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[key] = "1"
+os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
+runtime = Path("/opt/open_perception/site-packages")
+paths = [
+    runtime / "nvidia/nvtx/lib",
+    runtime / "nvidia/cu12/lib",
+    runtime / "nvidia/cudnn/lib",
+    runtime / "triton/backends/nvidia/lib/cupti",
+]
+os.environ["LD_LIBRARY_PATH"] = ":".join(
+    [str(p) for p in paths if p.is_dir()] + [os.environ.get("LD_LIBRARY_PATH", "")]
+)
+os.environ["YOLO_AUTOINSTALL"] = "false"
+# Restart once so the dynamic loader sees CUDA dependency directories at process creation.
+if os.environ.get("OPEN_PERCEPTION_YOLO_ENV") != "1":
+    import sys
+
+    os.environ["OPEN_PERCEPTION_YOLO_ENV"] = "1"
+    os.execv(sys.executable, [sys.executable, *sys.argv])
+from open_perception.yolo_seg_node import main
+
+if __name__ == "__main__":
+    main()
