@@ -2,15 +2,13 @@
 
 **简体中文** | [English](README.md)
 
-## 1. 功能说明
+## 1. 项目简介
 
-为灵犀 X2 提供双目感知能力：
+本项目用灵犀 X2 左右两台相机的图像估算物体距离，输出深度图。完整模式还能生成地面高度图、障碍物栅格，以及标出图像中行人区域的结果，供下游模块使用。感知模块本身不控制机器人运动。
 
-- **深度感知**：基于 Fast-FoundationStereo（FFS）或 LiteAnyStereoV2 LAS2-H 生成双目深度。
-- **局部地图**：输出局部高程地图与占据栅格，供导航使用。
-- **语义输出**：YOLO 输出语义分割图像和行人轮廓标记。
+本项目复用 Fast-FoundationStereo 或 LiteAnyStereoV2 计算深度，使用 YOLO 做图像分割，并针对 X2 的 Jetson 板卡增加了双目处理、TensorRT 推理和 ROS 2 地图发布。
 
-启动与标定方式见[使用示例](docs/cn/usage-examples.md)。
+**第一次使用：**按[上手指南](docs/cn/getting-started.md)在 X2 实机完成双目深度首跑。需要左右相机流和本机实测标定，不需要定位。
 
 [![灵犀 X2 双目感知演示](docs/assets/demo-cover.png)](docs/assets/demo.mp4)
 
@@ -75,16 +73,18 @@ SDK 与版本信息从灵犀 X2 官网获取：
 
 ## 6. 文档
 
-首次部署从上手指南开始，依次完成环境准备、镜像构建、容器启动和编译：
+首次部署从上手指南开始，依次完成环境准备、固定路径镜像构建、容器启动、标定、启动、验证和停止：
 
-- [上手指南](docs/cn/getting-started.md) — 环境准备、容器构建、依赖下载源、编译验证
-- [使用示例](docs/cn/usage-examples.md) — 完整感知、只运行双目、输出检查、启动参数
+- [上手指南](docs/cn/getting-started.md) — 环境、固定镜像路径、依赖下载源、标定、启动、验证和停止
+- [使用示例](docs/cn/usage-examples.md) — 完整感知、切换双目模型、彩色点云与启动参数
 - [接口参考](docs/cn/interfaces.md) — 传感器、输入与输出接口
 - [架构说明](docs/cn/architecture.md) — 模块边界与数据流
 - [常见问题](docs/cn/faq.md) — 构建、标定与运行排查
+- [双目相机标定](tools/calibration/README-cn.md) — 采集与拟合门槛、结果格式
+- [运行依赖](runtime/README-cn.md) · [YOLO 模型文件](models/README-cn.md)
 
-## 7. 许可证
+## 7. 许可证与授权状态
 
-本仓库原创代码与文档采用[木兰宽松许可证第 2 版](LICENSE)。
-第三方组件适用各自的许可证，其中 FFS 原生代码受 NVIDIA 许可证非商业研究限制，Ultralytics 运行包为 GNU AGPL v3。
-组件范围见[第三方组件说明](THIRD_PARTY_NOTICES-cn.md)，授权范围见[许可证与授权范围](LICENSES-cn.md)。
+根目录 [LICENSE](LICENSE) 中的木兰宽松许可证第 2 版按当前声明仅适用于原创代码和文档；原创部分的对外授权仍待确认。
+第三方组件、模型和引擎仍适用各自条款。本仓库记录了尚待确认的授权与再分发问题，不宣称随包权重或转换后的引擎在所有场景都已获授权。
+再分发源码、模型、引擎或镜像前，请阅读[第三方组件声明](THIRD_PARTY_NOTICES-cn.md)和[许可证与授权范围](LICENSES-cn.md)。

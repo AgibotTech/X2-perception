@@ -4,15 +4,21 @@
 
 Capture synchronized raw stereo grayscale images, estimate left and right intrinsics K, distortion D, and stereo extrinsics R/T with the OpenCV fisheye model, and write a robot-local `stereo_calibration.json`.
 
-## Environment and preparation
+## Contents
 
-Run this inside the perception development container on the robot with the repository root as the working directory. See the [perception guide](../../README.md) for container setup. The tool uses NumPy, OpenCV, and the camera DMA-BUF socket, and does not depend on ROS nodes or GPU inference.
+1. [Environment and preparation](#1-environment-and-preparation)
+2. [Capture and calibrate](#2-capture-and-calibrate)
+3. [Output and usage](#3-output-and-usage)
+
+## 1. Environment and preparation
+
+Run this inside the perception development container on the robot with the repository root as the working directory. See the [perception guide](../../docs/en/getting-started.md) for container setup. The tool uses NumPy, OpenCV, and the camera DMA-BUF socket, and does not depend on ROS nodes or GPU inference.
 
 - The camera HAL must deliver raw, unrectified images. Stop perception during calibration to reduce resource contention.
 - Prepare a flat checkerboard and **measure the edge length of one black or white square**, excluding the outer white border.
 - `--corners` takes the number of inner corners in columns and rows. For example, 6×5 squares correspond to `--corners 5 4`. Use a rectangular inner-corner grid with different column and row counts; square grids cannot be disambiguated for a 90° rotation.
 
-## Capture and calibrate
+## 2. Capture and calibrate
 
 The example uses 5×4 inner corners, a measured 45 mm square, and a 120 s capture:
 
@@ -24,14 +30,9 @@ bash tools/calibration/run.sh \
 
 `--output` must be a directory that does not exist yet. By default the tool takes a 2048×1536 ROI at `(8, 8)` in the camera buffer; change it with `--roi X Y WIDTH HEIGHT`. Pairs are matched by left and right timestamps with at most 2 ms difference, saving one pair about every 0.5 s; at least 40 complete pairs are required.
 
-A live preview window (`stereo calibration`) opens when capture starts: the left half shows the left eye, the right half the right eye, a green line separates them, and the top-left corner shows
-`pairs=<captured pairs>  <seconds left>  q = stop` so you can confirm the board is fully visible in both views. Press `q` or `Esc` in the window to abort (an aborted capture counts as incomplete and is not used for fitting).
+The tool tries to open a preview when a graphical display is available. Capture continues without it if `DISPLAY` is unset or the window cannot open. On a headless system pass `--no-preview`, watch `RAW pairs=` advance every 10 saved pairs, and inspect the saved left/right PNGs afterward. Pressing `q` or `Esc` in the preview aborts the capture; let the timer finish instead. `--preview-scale` sets the width (default 1280) and `--preview-hz` controls refresh (default 10).
 
-- The window opens on the current display (`DISPLAY`). Robots usually have no local desktop, so run `ssh -X agi@<robot IP>` first; when running inside the container, pass the host `DISPLAY`, `/tmp/.X11-unix`, and `~/.Xauthority` into it.
-- Without `DISPLAY`, or when the window cannot open (missing GTK and so on), the tool prints one line and capture continues normally.
-- `--no-preview` disables the window; `--preview-scale` sets the window width (default 1280); `--preview-hz` sets the refresh rate (default 10; use 2–4 on a slow `ssh -X` link).
-
-Move the board across the center, edges, and different distances, and vary the tilt. The board must be fully visible in both views. The tool requires at least 28 valid corner pairs (at least 20 for training and 8 held out), 4 distinct poses, and enough position and scale coverage; holding the same pose repeatedly can cause the fit to be rejected.
+Keep the whole board in both views and vary position, distance, and tilt. The output disk must have at least 3 GiB free, the square edge must be 20–100 mm, and the duration must be 30–600 seconds. Forty complete raw pairs are only the capture minimum. Fitting requires at least 28 detected checkerboard pairs in at least 4 independent pose groups, with at least 4 valid groups, 20 training pairs and 8 held-out pairs still present after geometric filtering. Training board centers must cover at least 5 cells of a 4×3 image grid, and the largest apparent board span must be at least 1.4 times the smallest. These are fit requirements, not a depth-accuracy acceptance test.
 
 By default the tool reads the head left and right camera sockets and their frame IDs. Other capture interfaces can use `--left-socket`, `--right-socket`, `--left-frame`, and `--right-frame`. The default physical baseline check range is 0.05–0.08 m; other cameras should set the measured range with `--baseline-range-m MIN MAX`.
 
@@ -39,7 +40,7 @@ By default the tool reads the head left and right camera sockets and their frame
 
 The tool first checks the geometric continuity of the corner grid, then groups poses by board position and scale and fixes the training and held-out sets. Training images estimate the left and right intrinsics and determine the right-eye corner orientation from a consistent stereo transform across poses; images with ambiguous orientation are discarded. A joint stereo optimization follows, and the held-out images evaluate error without participating in fitting. If no consistent extrinsics can be determined, check the corners and the left/right camera order, and add board images at more distances and tilts.
 
-## Output and usage
+## 3. Output and usage
 
 `--output` selects the capture directory. When capture ends, the script runs calibration and saves parameters and the evaluation report under `results/` in that directory.
 
@@ -77,12 +78,7 @@ Calibration must match the crop and resize of the actual input images. Perceptio
 
 ### Configure perception
 
-Replace `capture_YYYYMMDD_HHMMSS` below with the capture directory just generated and launch in the perception workspace:
-
-```bash
-ros2 launch open_perception_bringup perception.launch.py \
-  calibration:="$PWD/tools/calibration/capture_YYYYMMDD_HHMMSS/results/stereo_calibration.json"
-```
+For the first run, pass the absolute path to your measured file inside the container via `calibration:=`; see the [stereo launch in Getting started](../../docs/en/getting-started.md#5-launch-and-verify-stereo-depth).
 
 You can also save the robot-local calibration to `src/open_perception_bringup/config/stereo_calibration.json`, rebuild, and source the workspace to use it as the default. colcon installs that file to `share/open_perception_bringup/config/`. The bundled file is for format reference only and must be replaced with measured parameters before use.
 

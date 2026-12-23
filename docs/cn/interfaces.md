@@ -7,7 +7,7 @@
 1. [使用的传感器](#1-使用的传感器)
 2. [输入接口](#2-输入接口)
 3. [输出接口](#3-输出接口)
-- [附录：GPU 链路与性能](#附录-gpu-链路与性能)
+4. [GPU 链路与性能](#4-gpu-链路与性能)
 
 ## 1. 使用的传感器
 
@@ -23,7 +23,7 @@
 
 | 接口 | 来源 | 用途与条件 |
 |---|---|---|
-| `/tf`、`/tf_static` | ROS TF | 完整感知依赖定位的世界系和相机安装链。闭源定位查 `map → base_link`，开源定位查 `camera_init → body_zup`；两者都需要 `base_link → stereo_head_front` 相机链。纯双目模式可独立运行 |
+| `/tf`、`/tf_static` | ROS TF | 完整感知依赖定位的世界系和相机安装链。闭源定位查 `map → base_link`，开源定位查 `camera_init → body_zup`；两者都需要 `base_link → stereo_head_front` 相机链。纯双目模式不需要定位或相机安装 TF |
 | `/open_perception/image`、`/open_perception/camera_info` | 模块内部双目节点 | 启动检查使用校正图像和内参，YOLO 也订阅这两个话题 |
 | `/open_perception/depth` | 模块内部双目节点 | YOLO 订阅深度用于语义投影 |
 
@@ -49,7 +49,7 @@
 
 启动参数见[使用示例](usage-examples.md#5-启动参数)。
 
-## 附录 GPU 链路与性能
+## 4. GPU 链路与性能
 
 相机图像先复制到独立 CPU 缓冲区，再进入 GPU 校正、裁剪、双目推理、深度和稀疏点云生成。阈值地图在 GPU 上由深度计算。YOLO 并行处理语义，TF 接收和 ROS 地图发布各有独立进程。CPU 管理共享数据，地图共享槽只保留最新结果。
 

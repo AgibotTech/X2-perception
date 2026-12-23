@@ -2,15 +2,13 @@
 
 **English** | [简体中文](README-cn.md)
 
-## 1. What it does
+## 1. Overview
 
-Stereo perception for the AgiBot X2:
+This project uses images from the AgiBot X2's left and right cameras to estimate distances and produce a depth image. The full pipeline also produces ground elevation maps, obstacle grids, and images that mark regions occupied by people for downstream modules. Perception itself does not drive the robot.
 
-- **Depth**: Fast-FoundationStereo (FFS) or LiteAnyStereoV2 LAS2-H generates stereo depth.
-- **Local maps**: local elevation maps and occupancy grids for navigation.
-- **Semantics**: YOLO segmentation images and person markers.
+The project uses Fast-FoundationStereo or LiteAnyStereoV2 for depth and YOLO for image segmentation. It adds stereo processing, TensorRT inference, and ROS 2 map publishing for the X2's Jetson board.
 
-See [Usage examples](docs/en/usage-examples.md) for how to launch and calibrate.
+**First run:** Follow [Getting started](docs/en/getting-started.md) to run stereo depth on an X2. You need both camera streams and calibration measured on that robot, but not localization.
 
 [![Lingxi X2 stereo perception demo](docs/assets/demo-cover.png)](docs/assets/demo.mp4)
 
@@ -82,17 +80,20 @@ and [models/README.md](models/README.md).
 
 ## 6. Documentation
 
-For a first deployment, start with Getting started and complete the environment setup, image build, container start, and build:
+For a first deployment, start with Getting started and complete the environment setup, fixed-path image build, container start, and workspace build:
 
-- [Getting started](docs/en/getting-started.md) — Environment, container build, dependency sources, and verification
-- [Usage examples](docs/en/usage-examples.md) — Full perception, stereo-only, output checks, and launch arguments
+- [Getting started](docs/en/getting-started.md) — Environment, fixed image path, dependency sources, calibration, launch, verification, and stop steps
+- [Usage examples](docs/en/usage-examples.md) — Full perception, stereo model switching, color point clouds, and launch arguments
 - [Interfaces](docs/en/interfaces.md) — Sensors, inputs, and outputs
 - [Architecture](docs/en/architecture.md) — Module boundaries and data flow
 - [FAQ](docs/en/faq.md) — Build, calibration, and runtime troubleshooting
+- [Stereo camera calibration](tools/calibration/README.md) — Capture and fit thresholds, result format
+- [Runtime dependencies](runtime/README.md) · [YOLO model files](models/README.md)
 
-## 7. Licenses
+## 7. Licenses and authorization status
 
-Original code and documentation in this repository are licensed under [Mulan PSL v2](LICENSE).
-Third-party components follow their own licenses; the FFS native code is restricted to non-commercial research by the
-NVIDIA license, and the Ultralytics runtime is under GNU AGPL v3. See [Third-party notices](THIRD_PARTY_NOTICES.md)
-for component scope and [Licenses and authorization scope](LICENSES.md) for terms.
+The root [LICENSE](LICENSE) applies Mulan PSL v2 only to the original code and documentation as currently declared; external authorization for the original portions remains to be confirmed.
+Third-party components, models, and engines retain their own terms. The repository records open authorization and
+redistribution questions; it does not claim that bundled weights or converted engines are authorized for every use.
+See [Third-party notices](THIRD_PARTY_NOTICES.md) and [Licenses and authorization scope](LICENSES.md) before
+redistributing source, models, engines, or images.

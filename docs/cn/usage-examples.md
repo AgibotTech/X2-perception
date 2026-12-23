@@ -1,104 +1,70 @@
 # 使用示例
 
-[仓库首页](../../README-cn.md)
+[仓库首页](../../README-cn.md) · [双目深度上手指南](getting-started.md)
 
 ## 目录
 
-1. [加载运行环境](#1-加载运行环境)
-2. [启动完整感知](#2-启动完整感知)
-3. [只运行双目](#3-只运行双目)
-4. [确认输出与可视化](#4-确认输出与可视化)
+1. [启动完整感知](#1-启动完整感知)
+2. [切换双目模型](#2-切换双目模型)
+3. [运行双目与彩色点云](#3-运行双目与彩色点云)
+4. [查看地图与行人标记](#4-查看地图与行人标记)
 5. [启动参数](#5-启动参数)
 
-## 1. 加载运行环境
+## 1. 启动完整感知
 
-### 1.1 前置条件
+1. 先按[上手指南](getting-started.md)验证双目深度并停止首跑。沿用工作区、两路相机流、实测标定和 `CALIBRATION`；新开终端时重新加载环境并设置该变量为实测 JSON 的容器内绝对路径。完整感知还需要匹配的 YOLO 引擎和机器人发布的 TF（ROS 2 坐标变换）。按对应定位系统的说明准备定位，不要为验证感知而让机器人移动。
 
-先完成以下三项，缺一项就无法得到可信输出：
+   | 启动参数 | 填什么 |
+   |---|---|
+   | `fixed_frame` | 原生闭源定位默认 `base_link`，需要 `map → base_link`；开源 FAST-LIO 使用 `body_zup`，需要 `camera_init → body_zup` 并能从 `body_zup` 变换到 `base_link` |
+   | `enable_mapping` | 保持默认 `true`，开启几何地图 |
+   | `enable_semantics` | 保持默认 `true`，开启 YOLO |
+   | `yolo_model` | 默认加载随包引擎；有兼容且可使用的替代引擎时，传入容器内绝对路径，见 [YOLO 模型文件](../../models/README-cn.md) |
 
-1. **容器与工作区**：按[上手指南](getting-started.md)构建镜像、启动容器并执行 `bash container/build.sh`，看到 `Done.`。
-2. **双目标定**：仓库包内自带的 `config/stereo_calibration.json` 只是格式示例，不是本机实测值。直接用它能跑起来，但深度尺度和障碍位置会偏。首次使用请按[双目相机标定](../../tools/calibration/README-cn.md)采集本机标定，生成 `results/stereo_calibration.json`，启动时通过 `calibration:=` 传入；也可用实测文件替换包内文件后重新构建，以后省略该参数。
-3. **定位（仅完整感知需要）**：完整感知要求能查到世界系到机体坐标系的变换以及 `base_link → stereo_head_front` 相机链。闭源定位查 `map → base_link`；开源定位加 `fixed_frame:=body_zup`，查 `camera_init → body_zup`。如果所需输入在 60 秒内仍未就绪，`wait_for_inputs` 会判定失败并关闭整条链路。只运行双目（第 3 节）不需要定位。
+2. 确认 `base_link → stereo_head_front` 相机安装链可用。[输入接口](interfaces.md#2-输入接口)说明其用途。**执行位置：已加载环境的 `open-perception` 容器 · 仓库根目录。** 以下以闭源定位为例；FAST-LIO 在命令末尾加 `fixed_frame:=body_zup`。如果标定使用了非默认裁剪起点，沿用首跑的 `roi_x` / `roi_y`。
 
-### 1.2 加载环境
+   ```bash
+   test -r "$CALIBRATION" && ros2 launch open_perception_bringup perception.launch.py \
+     calibration:="$CALIBRATION"
+   ```
 
-感知容器不会自动加载本仓库工作区，每个用于启动或执行 `ros2` 检查的容器终端都要手动加载一次，否则找不到 `open_perception_bringup`。进入本仓库根目录后执行以下命令（`pwd` 应显示包含 `container/` 的目录）。
+3. 双目先启动；就绪节点检查校正图像、同坐标系的 CameraInfo 和 TF，默认 60 秒未就绪则退出整个启动。通过后才启动 YOLO；GPU 几何地图由双目链路计算，独立进程发布。在第二个已加载环境的容器终端、仓库根目录，逐条检查下列话题（每条用 **Ctrl+C** 退出）。正常时应持续收到地图和分割图像。没有输出见[运行排查](faq.md#3-启动后没有预期输出)。
 
-```bash
-cd /home/agi/perception   # 换成你实际放置本仓库的路径
-pwd
-source /opt/ros/humble/setup.bash
-source install/setup.bash
-```
+   ```bash
+   ros2 topic hz /open_perception/grid_map
+   ```
 
-刚执行完 `bash container/build.sh` 时必须重开终端或重新加载，构建脚本不会把环境留在当前 shell。
+   ```bash
+   ros2 topic hz /open_perception/yolo_seg_image
+   ```
 
-以下命令已与仓库脚本和启动参数核对。
+4. 在启动终端按 **Ctrl+C** 并等待退出，再用上手指南的命令切回纯双目。
 
-## 2. 启动完整感知
+## 2. 切换双目模型
 
-先确认机器人定位已启动，且满足[前置条件](#11-前置条件)中的 TF 要求。将示例中的标定路径替换为容器内可读的本机实测文件路径。默认启动 FFS、GPU 阈值地图和 YOLO，彩色点云话题默认关闭。
+1. 按 **Ctrl+C** 停止当前启动并等待退出。默认 FFS 使用 `engines/feature_runner_fp16.engine` 和 `engines/post_runner_fp16.engine`；LAS2-H 使用 `engines/las2_h_fp16.engine`。使用与目标 Jetson/TensorRT 环境兼容、且适用授权已核实的引擎。引擎存在或能加载并不代表可再分发，见[许可证与授权范围](../../LICENSES-cn.md)。
+2. 在首跑或完整感知命令末尾加 `stereo_model:=las`，保持其它参数不变。无需重新构建。**执行位置：已加载环境的容器 · 仓库根目录（检查终端）。** 待首帧处理后检查 `last_result.stereo_model` 为 `las`，按 **Ctrl+C** 结束检查：
 
-```bash
-CALIBRATION=/path/to/stereo_calibration.json
-ros2 launch open_perception_bringup perception.launch.py calibration:="$CALIBRATION"
-```
+   ```bash
+   ros2 topic echo /open_perception/diagnostics
+   ```
 
-若已将实测标定安装为包内默认值，可省略 `calibration:=`。启动时双目先运行，校正图像、CameraInfo 和 TF 就绪后加载 YOLO。地图由独立进程发布。
+3. 停止启动后去掉 `stereo_model:=las` 恢复 FFS。
 
-### 2.1 开源定位（FAST-LIO）
+## 3. 运行双目与彩色点云
 
-使用开源 SLAM 时传入 `fixed_frame:=body_zup`；默认的 `base_link` 对应闭源定位。开源链路的完整 TF 是 `map → camera_init → body_zup`，感知用其中的 `camera_init → body_zup` 做帧间历史重投影。
+1. 停止当前启动。在[首跑命令](getting-started.md#5-启动并验证双目深度)末尾加 `publish_points:=true`，保持地图和语义关闭；不需要定位。
+2. **执行位置：已加载环境的容器 · 仓库根目录（检查终端）。** 确认点云持续输出：
 
-```bash
-ros2 launch open_perception_bringup perception.launch.py \
-  fixed_frame:=body_zup \
-  calibration:="$CALIBRATION"
-```
+   ```bash
+   ros2 topic hz /open_perception/points
+   ```
 
-切换为 LAS2-H 时先按 **Ctrl+C** 停止当前感知，再启动以下命令。同一时间只运行一套感知。切换模型无需重新构建，启动时只加载所选模型。
+3. 在 RViz 或 Foxglove 中添加 `PointCloud2` 显示，固定坐标系设为 `open_perception_left_rect_optical_frame`。检查后用 **Ctrl+C** 停止检查和启动，去掉 `publish_points:=true` 可切回首跑模式。
 
-```bash
-ros2 launch open_perception_bringup perception.launch.py stereo_model:=las calibration:="$CALIBRATION"
-```
+## 4. 查看地图与行人标记
 
-## 3. 只运行双目
-
-只需要深度、校正图像和彩色点云时，关闭语义和地图即可跳过定位 TF 检查。启用双目相机，并沿用上面设置的 `CALIBRATION`。
-
-```bash
-ros2 launch open_perception_bringup perception.launch.py \
-  calibration:="$CALIBRATION" \
-  enable_semantics:=false enable_mapping:=false publish_points:=true
-```
-
-只调试双目节点时，也可运行 `ros2 run open_perception_bringup stereo_node --stereo-model ffs`。可将 `ffs` 改为 `las`。需要完整感知时使用上面的 launch 入口。
-
-## 4. 确认输出与可视化
-
-保持感知运行，在另一个已加载环境的容器终端逐条检查。`hz` 持续采样，查看结果后用 **Ctrl+C** 结束当前检查。
-
-```bash
-ros2 topic hz /open_perception/depth
-ros2 topic hz /open_perception/grid_map
-ros2 topic hz /open_perception/yolo_seg_image
-ros2 topic echo /open_perception/diagnostics
-```
-
-双目模式应看到持续的深度输出。完整模式还应看到高程图和 YOLO 分割图像频率。诊断中的 `last_result.stereo_model` 显示正在使用的模型。输出缺失时见[运行排查](faq.md#3-启动后没有预期输出)。
-
-在 RViz 或 Foxglove 中将固定坐标系设为 `fixed_frame`（闭源定位为 `base_link`，开源定位为 `body_zup`），按需添加以下显示项。地图和行人标记以 `fixed_frame` 发布；彩色点云使用 `open_perception_left_rect_optical_frame`，没有 `base_link` 到相机的 TF 时，点云显示改用这个光学帧。
-
-| 查看内容 | 显示类型 | 话题 | 说明 |
-|---|---|---|---|
-| 二维占据栅格 | `OccupancyGrid`（RViz 中添加 Map） | `/open_perception/occupancy_grid` | 显示局部占据地图 |
-| 行人轮廓 | `MarkerArray` | `/open_perception/person_markers` | 行人圈覆盖可见深度点的水平范围；未检测到行人、没有有效深度，或轮廓中心落在局部栅格范围外时不显示 |
-| 高程图 | `GridMap` | `/open_perception/grid_map` | 显示机器人周围各栅格的高度 |
-| 彩色点云（可选） | `PointCloud2` | `/open_perception/points` | 显示双目相机视野内的三维彩色点云 |
-
-如需查看彩色点云，启动时设置 `publish_points:=true`。
-
-查看完成后，在感知启动终端按 **Ctrl+C**，等待退出。
+完整感知运行后，可在 RViz 或 Foxglove 将固定坐标系设为 `fixed_frame`（`base_link` 或 `body_zup`）。为 `/open_perception/occupancy_grid` 添加 `OccupancyGrid` 显示，为 `/open_perception/person_markers` 添加 `MarkerArray` 显示。高程图 `/open_perception/grid_map` 需要支持 `grid_map_msgs/msg/GridMap` 的插件或面板。行人轮廓需要有效的检测与深度，且轮廓中心须落在局部栅格范围内。更多话题见[输出接口](interfaces.md#3-输出接口)。
 
 ## 5. 启动参数
 

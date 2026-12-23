@@ -5,7 +5,7 @@
 1. [Sensors used](#1-sensors-used)
 2. [Input interfaces](#2-input-interfaces)
 3. [Output interfaces](#3-output-interfaces)
-- [Appendix: GPU pipeline and performance](#appendix-gpu-pipeline-and-performance)
+4. [GPU pipeline and performance](#4-gpu-pipeline-and-performance)
 
 ## 1. Sensors used
 
@@ -21,7 +21,7 @@ The default 2048×1536 ROI starts at `(8, 8)` in a 2064×1552 buffer. A 2048×15
 
 | Interface | Source | Purpose and conditions |
 | --- | --- | --- |
-| `/tf`, `/tf_static` | ROS TF | Full perception needs the localization world frame and the camera mounting chain. Closed-source localization supplies `map → base_link`; open-source localization supplies `camera_init → body_zup`. Both need `base_link → stereo_head_front`. Stereo-only operation can run without localization. |
+| `/tf`, `/tf_static` | ROS TF | Full perception needs the localization world frame and the camera mounting chain. Closed-source localization supplies `map → base_link`; open-source localization supplies `camera_init → body_zup`. Both need `base_link → stereo_head_front`. Stereo-only operation needs neither localization nor camera mounting TF. |
 | `/open_perception/image`, `/open_perception/camera_info` | Internal stereo node | The input readiness check and YOLO consume the rectified image and camera intrinsics. |
 | `/open_perception/depth` | Internal stereo node | YOLO uses depth for semantic projection. |
 
@@ -49,7 +49,7 @@ Images, depth, and point clouds use `open_perception_left_rect_optical_frame` (r
 
 See the [launch arguments in the usage examples](usage-examples.md#5-launch-arguments).
 
-## Appendix GPU pipeline and performance
+## 4. GPU pipeline and performance
 
 Each camera frame is copied to a dedicated CPU buffer, then uploaded for GPU rectification, cropping, stereo inference, depth, and sparse point-cloud computation. The depth-driven GPU threshold map hands off only its latest result to a separate ROS publishing process. TF reception runs in its own CPU process. It uses the latest available transforms without interpolation to the image timestamp. Images and depth retain the capture timestamp. YOLO runs in parallel. [GPU preprocessing and stereo outputs](../../live/gpu_pipeline.py) · [TF and map handoff](../../live/threshold_map_ipc.py)
 
