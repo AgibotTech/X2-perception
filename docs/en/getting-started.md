@@ -1,6 +1,6 @@
 # Getting started with open_perception
 
-[Repository home](../../README.md)
+[简体中文](../cn/getting-started.md) · [Repository home](../../README.md)
 
 For your first run on an X2, check that the stereo cameras produce a continuous depth stream. This route needs both camera streams, measured calibration for this robot, and compatible stereo engines. It does not require localization or camera mounting TF, and it does not start mapping or YOLO. This guide does not provide an offline alternative for readers without a robot.
 
